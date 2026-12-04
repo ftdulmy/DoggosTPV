@@ -1,5 +1,5 @@
-import 'package:soukamin_shop/base/custom_exception.dart';
-import 'package:soukamin_shop/base/handler.dart';
+import 'package:doggos_tpv/base/custom_exception.dart';
+import 'package:doggos_tpv/base/handler.dart';
 
 abstract class AbstractServiceHandler<U, T> implements Handler<U, T> {
   @override
