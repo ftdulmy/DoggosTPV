@@ -9,12 +9,14 @@ class OrderList extends StatelessWidget {
     required this.title,
     required this.status,
     required this.onMoveOrder,
+    required this.onTapOrder,
   });
   final String title;
   final OrderStatus status;
   final List<Order> orders;
 
   final Function(Order, OrderStatus, String?) onMoveOrder;
+  final ValueChanged<Order> onTapOrder;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +96,10 @@ class OrderList extends StatelessWidget {
                         data: order,
                         feedback: Material(
                           color: Colors.transparent,
-                          child: OrderItem(order: order),
+                          child: InkWell(
+                            onTap: () => onTapOrder(order),
+                            child: OrderItem(order: order),
+                          ),
                         ),
                         childWhenDragging: Opacity(
                           opacity: 0.5,
