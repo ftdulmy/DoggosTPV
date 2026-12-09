@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'handler.dart';
@@ -39,6 +40,10 @@ abstract class AbstractApiHandler<U, T> implements Handler<U, T> {
         headers: defaultHeaders,
         body: toJson(request),
       );
+
+      debugPrint('STATUS CODE: ${response.statusCode}');
+      debugPrint('RESPONSE BODY: "${response.body}"');
+      debugPrint('REQUEST BODY: ${toJson(request)}');
 
       if (response.statusCode >= 400) {
         throw Exception(

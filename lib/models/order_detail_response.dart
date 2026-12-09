@@ -1,24 +1,27 @@
 import 'package:doggos_tpv/models/product_response.dart';
 
 class OrderDetailResponse {
-  final num id;
+  final num idProduct;
   final num quantity;
   final double priceAtSale;
-  final num idProduct;
+  final String productName;
+  final String imageUrl;
 
   OrderDetailResponse({
-    required this.id,
+    required this.idProduct,
     required this.quantity,
     required this.priceAtSale,
-    required this.idProduct,
+    required this.productName,
+    required this.imageUrl,
   });
 
   factory OrderDetailResponse.fromJson(Map<String, dynamic> json) {
     return OrderDetailResponse(
-      id: json['id'] as num,
+      idProduct: json['id_product'] as num,
       quantity: json['quantity'] as num,
       priceAtSale: (json['price_at_sale'] as num).toDouble(),
-      idProduct: json['id_product'] as num,
+      productName: json['name_product'] as String,
+      imageUrl: json['img_product'] as String,
     );
   }
 }

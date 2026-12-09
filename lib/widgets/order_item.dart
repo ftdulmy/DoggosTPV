@@ -8,6 +8,8 @@ class OrderItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    double total = order.totalPrice * 1.16;
+
     return SizedBox(
       width: 140,
       child: Card(
@@ -24,7 +26,7 @@ class OrderItem extends StatelessWidget {
             children: [
               Text(
                 style: TextStyle(fontWeight: FontWeight.bold),
-                '#${order.orderNumber}',
+                '#${order.id}',
               ),
               Text(
                 style: TextStyle(fontSize: 16),
@@ -37,7 +39,7 @@ class OrderItem extends StatelessWidget {
               Text(
                 textAlign: TextAlign.right,
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                '\$${order.total.toStringAsFixed(2)}',
+                '\$${total.toStringAsFixed(2)}',
               ),
             ],
           ),

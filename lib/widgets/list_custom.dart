@@ -1,3 +1,5 @@
+import 'package:doggos_tpv/models/product_response.dart';
+import 'package:doggos_tpv/widgets/add_product.dart';
 import 'package:flutter/material.dart';
 
 class ListCustom extends StatelessWidget {
@@ -6,6 +8,7 @@ class ListCustom extends StatelessWidget {
   final String subtitleProduct;
   final String? trailing;
   final VoidCallback? onTap;
+  final Product product;
 
   const ListCustom({
     super.key,
@@ -14,6 +17,7 @@ class ListCustom extends StatelessWidget {
     required this.subtitleProduct,
     this.trailing,
     this.onTap,
+    required this.product,
   });
 
   @override
@@ -22,11 +26,16 @@ class ListCustom extends StatelessWidget {
       leading: SizedBox(
         width: 60,
         height: 60,
-        child: Image.network(image, fit: BoxFit.contain),
+        child: Image.network(
+          image,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.image_not_supported_outlined),
+        ),
       ),
       title: Text(titleProduct),
       subtitle: Text(subtitleProduct),
-      trailing: trailing != null ? Text(trailing!) : null,
+      trailing: AddProduct(product: product),
       onTap: onTap,
     );
   }

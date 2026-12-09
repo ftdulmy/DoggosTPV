@@ -1,300 +1,323 @@
-
+import 'package:doggos_tpv/models/order_create.dart';
+import 'package:doggos_tpv/models/order_detail_create.dart';
+import 'package:doggos_tpv/models/product_response.dart';
+import 'package:doggos_tpv/providers/cart_provider.dart';
+import 'package:doggos_tpv/providers/orders_provider.dart';
+import 'package:doggos_tpv/services/orders_service.dart';
+import 'package:doggos_tpv/services/products_service.dart';
+import 'package:doggos_tpv/widgets/order_product.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+class CreateOrdersScreen extends StatefulWidget {
+  final OrdersCreateService ordersCreateService;
+  final ProductsService productsService;
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Pedidos',
-      theme: ThemeData(
-        useMaterial3: false,
-        fontFamily: 'Arial',
-      ),
-      home: const MenuScreen(),
-    );
-  }
-}
-
-class Product {
-  final String name;
-  final String description;
-  final double price;
-  int quantity;
-
-  Product({
-    required this.name,
-    required this.description,
-    required this.price,
-    this.quantity = 0,
+  const CreateOrdersScreen({
+    super.key,
+    required this.ordersCreateService,
+    required this.productsService,
   });
-}
-
-class MenuScreen extends StatefulWidget {
-  const MenuScreen({super.key});
 
   @override
-  State<MenuScreen> createState() => _MenuScreenState();
+  State<CreateOrdersScreen> createState() => _CreateOrdersScreenState();
 }
 
-class _MenuScreenState extends State<MenuScreen> {
+class _CreateOrdersScreenState extends State<CreateOrdersScreen> {
+  final TextEditingController _customerNameController = TextEditingController();
+
+  late Future<List<Product>> productsFuture;
 
   final Color orange = const Color(0xFFFF781F);
   final Color borderOrange = const Color(0xFFE99A53);
 
-  final List<Product> products = List.generate(
-    10,
-    (index) => Product(
-      name: 'Nombre',
-      description: 'Descripción',
-      price: 0.0,
-    ),
-  );
-
-  double get total {
-    double sum = 0;
-    for (var product in products) {
-      sum += product.price * product.quantity;
-    }
-    return sum;
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
   }
 
-  void addProduct(int index) {
-    setState(() {
-      products[index].quantity++;
-    });
+  @override
+  void didUpdateWidget(covariant CreateOrdersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.productsService != widget.productsService) {
+      _loadProducts();
+    }
+  }
+
+  void _loadProducts() {
+    productsFuture = widget.productsService.getProducts();
+  }
+
+  @override
+  void dispose() {
+    _customerNameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createOrder() async {
+    final cart = context.read<CartProvider>();
+
+    if (cart.items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Agrega al menos un producto a la orden')),
+      );
+      return;
+    }
+
+    if (_customerNameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ingresa el nombre del cliente')),
+      );
+      return;
+    }
+
+    final order = OrderCreate(
+      date: DateTime.now(),
+      idFoodCart: 1,
+      clientName: _customerNameController.text.trim(),
+      orderDetails: cart.items.map((item) {
+        return OrderDetailCreate(
+          quantity: item.quantity,
+          priceAtSale: item.product.price,
+          idProduct: item.product.id,
+        );
+      }).toList(),
+    );
+
+    try {
+      final createdOrder = await widget.ordersCreateService.createOrder(order);
+      context.read<OrdersProvider>().addOrder(createdOrder);
+      cart.clearCart();
+      _customerNameController.clear();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Orden #${createdOrder.id} creada correctamente'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Error al crear la orden: $e')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFD1DCE2),
-
       body: SafeArea(
-        child: Column(
-          children: [
-
-            // ENCABEZADO SUPERIOR
-            Container(
-              height: 20,
-              width: double.infinity,
-              color: const Color(0xFFC6D0D6),
-            ),
-
-            // CONTENIDO PRINCIPAL
-            Expanded(
-              child: Container(
-                color: Colors.white,
-                margin: const EdgeInsets.symmetric(horizontal: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            children: [
+              // INFORMACIÓN Y RESUMEN DE LA ORDEN
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: borderOrange, width: 1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-                    // INFORMACIÓN DEL PEDIDO
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(7, 10, 7, 5),
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: borderOrange,
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-
-                          const Text(
-                            '#0000',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-
-                          const Text(
-                            'Juan Perez',
-                            style: TextStyle(fontSize: 11),
-                          ),
-
-                          const SizedBox(height: 9),
-
-                          const Text(
-                            'Total:',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-
-                          Text(
-                            '\$${total.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                    TextField(
+                      controller: _customerNameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nombre del cliente',
+                        border: OutlineInputBorder(),
                       ),
                     ),
 
-                    // LISTA DE PRODUCTOS
-                    Expanded(
-                      child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(7, 0, 7, 5),
-                        itemCount: products.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 6,
-                          mainAxisSpacing: 6,
-                          childAspectRatio: 1.65,
-                        ),
-                        itemBuilder: (context, index) {
-                          final product = products[index];
+                    const SizedBox(height: 12),
 
-                          return Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(
-                                color: borderOrange,
-                                width: 1,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
+                    const Text(
+                      'Productos de la orden',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    // CARRITO COMPARTIDO
+                    Consumer<CartProvider>(
+                      builder: (context, cart, child) {
+                        return Column(
+                          children: [
+                            SizedBox(
+                              height: 140,
+                              child: cart.items.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'Aún no hay productos agregados',
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      itemCount: cart.items.length,
+                                      itemBuilder: (context, index) {
+                                        final item = cart.items[index];
+
+                                        return ListTile(
+                                          dense: true,
+                                          contentPadding: EdgeInsets.zero,
+                                          title: Text(item.product.name),
+                                          subtitle: Text(
+                                            'Cantidad: ${item.quantity}',
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              IconButton(
+                                                icon: const Icon(Icons.remove),
+                                                onPressed: () {
+                                                  cart.removeQuantity(
+                                                    item.product,
+                                                  );
+                                                },
+                                              ),
+                                              Text(
+                                                '\$${item.subtotal.toStringAsFixed(2)}',
+                                              ),
+                                              IconButton(
+                                                icon: const Icon(Icons.delete),
+                                                onPressed: () {
+                                                  cart.removeProduct(
+                                                    item.product,
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
                             ),
 
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
+                            const Divider(),
 
-                                Text(
-                                  product.name,
-                                  style: const TextStyle(
-                                    fontSize: 12,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Total:',
+                                  style: TextStyle(
+                                    fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-
                                 Text(
-                                  product.description,
-                                  style: const TextStyle(
-                                    fontSize: 10,
+                                  '\$${cart.total.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: orange,
                                   ),
                                 ),
-
-                                const Spacer(),
-
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.center,
-                                  children: [
-
-                                    Text(
-                                      '\$${product.price.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                      ),
-                                    ),
-
-                                    InkWell(
-                                      onTap: () => addProduct(index),
-                                      borderRadius:
-                                          BorderRadius.circular(30),
-                                      child: Container(
-                                        width: 27,
-                                        height: 27,
-                                        decoration: BoxDecoration(
-                                          color: orange,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.add,
-                                          color: Colors.white,
-                                          size: 23,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                if (product.quantity > 0)
-                                  Text(
-                                    'Cantidad: ${product.quantity}',
-                                    style: const TextStyle(
-                                      fontSize: 9,
-                                      color: Colors.black54,
-                                    ),
-                                  ),
                               ],
                             ),
-                          );
-                        },
-                      ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
-            ),
 
-            // BARRA DE NAVEGACIÓN INFERIOR
-            Container(
-              height: 42,
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              color: orange,
+              const SizedBox(height: 15),
 
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.restaurant,
-                      color: Colors.white,
-                      size: 23,
-                    ),
+              // CATÁLOGO DE PRODUCTOS
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: borderOrange, width: 1),
+                    borderRadius: BorderRadius.circular(6),
                   ),
+                  child: FutureBuilder<List<Product>>(
+                    future: productsFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.add_circle,
-                      color: Colors.white,
-                      size: 25,
-                    ),
-                  ),
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Error al cargar productos: ${snapshot.error}',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 8),
+                              ElevatedButton(
+                                onPressed: () {
+                                  setState(_loadProducts);
+                                },
+                                child: const Text('Reintentar'),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
 
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(
-                      Icons.egg_alt,
-                      color: Colors.white,
-                      size: 23,
-                    ),
+                      final products = snapshot.data ?? [];
+
+                      if (products.isEmpty) {
+                        return const Center(
+                          child: Text('No hay productos disponibles'),
+                        );
+                      }
+
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(7, 0, 7, 5),
+                        itemCount: products.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 6,
+                              mainAxisSpacing: 6,
+                              childAspectRatio: 1.65,
+                            ),
+                        itemBuilder: (context, index) {
+                          final product = products[index];
+
+                          return OrderProduct(
+                            product: product,
+                            onTap: () {
+                              context.read<CartProvider>().addProduct(product);
+                            },
+                          );
+                        },
+                      );
+                    },
                   ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 10),
 
-            // ESPACIO INFERIOR
-            Container(
-              height: 20,
-              width: double.infinity,
-              color: const Color(0xFFC6D0D6),
-            ),
-          ],
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _createOrder,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                  ),
+                  child: const Text(
+                    'Crear orden',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

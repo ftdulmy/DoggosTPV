@@ -1,5 +1,4 @@
 import 'package:doggos_tpv/models/order_detail_response.dart';
-import 'package:doggos_tpv/models/product_response.dart';
 
 enum OrderStatus { preparing, ready, delivered }
 
@@ -27,25 +26,28 @@ class Order {
       id: json['id'] as num,
       date: DateTime.parse(json['date'] as String),
       idFoodCart: json['id_food_cart'] as num,
-      customerName: json['customer_name'] as String,
+      customerName:
+          (json['client_name'] ?? json['customer_name'] ?? '') as String,
       orderDetails: (json['sale_details'] as List<dynamic>)
-          .map((detail) => OrderDetailResponse.fromJson(detail))
+          .map(
+            (item) =>
+                OrderDetailResponse.fromJson(item as Map<String, dynamic>),
+          )
           .toList(),
       totalPrice: (json['total_price'] as num).toDouble(),
-      status: _parseOrderStatus(json['status'] as String),
+      status: OrderStatus.preparing,
     );
   }
 
-  static OrderStatus _parseOrderStatus(String json) {
-    switch (json) {
-      case 'preparing':
-        return OrderStatus.preparing;
-      case 'ready':
-        return OrderStatus.ready;
-      case 'delivered':
-        return OrderStatus.delivered;
-      default:
-        throw Exception('Unknown order status: $json');
-    }
+  Order copyWith({OrderStatus? status}) {
+    return Order(
+      id: id,
+      date: date,
+      idFoodCart: idFoodCart,
+      customerName: customerName,
+      orderDetails: orderDetails,
+      totalPrice: totalPrice,
+      status: status ?? this.status,
+    );
   }
 }

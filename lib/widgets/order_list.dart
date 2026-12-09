@@ -15,7 +15,7 @@ class OrderList extends StatelessWidget {
   final OrderStatus status;
   final List<Order> orders;
 
-  final Function(Order, OrderStatus, String?) onMoveOrder;
+  final Function(Order, OrderStatus, num?) onMoveOrder;
   final ValueChanged<Order> onTapOrder;
 
   @override
@@ -43,7 +43,7 @@ class OrderList extends StatelessWidget {
                       hitTestBehavior: HitTestBehavior.opaque,
 
                       onWillAcceptWithDetails: (details) {
-                        return details.data.id.isNotEmpty;
+                        return details.data.id != 0;
                       },
                       onAcceptWithDetails: (details) {
                         final order = details.data;
@@ -87,7 +87,7 @@ class OrderList extends StatelessWidget {
                       return details.data.id != order.id;
                     },
                     onAcceptWithDetails: (details) {
-                      onMoveOrder(details.data, status, order.id);
+                      onMoveOrder(details.data, status, order.id as num?);
                     },
                     builder: (context, candidates, rejected) {
                       final isHovering = candidates.isNotEmpty;
@@ -96,8 +96,9 @@ class OrderList extends StatelessWidget {
                         data: order,
                         feedback: Material(
                           color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => onTapOrder(order),
+                          child: SizedBox(
+                            width: 140,
+                            height: 150,
                             child: OrderItem(order: order),
                           ),
                         ),
@@ -118,7 +119,14 @@ class OrderList extends StatelessWidget {
                             ),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: OrderItem(order: order),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => onTapOrder(order),
+                              borderRadius: BorderRadius.circular(8),
+                              child: OrderItem(order: order),
+                            ),
+                          ),
                         ),
                       );
                     },

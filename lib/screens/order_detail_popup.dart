@@ -1,10 +1,10 @@
-
+import 'package:doggos_tpv/models/order_detail_response.dart';
 import 'package:flutter/material.dart';
 
 class OrdenPopup extends StatelessWidget {
-  final String numeroOrden;
+  final num numeroOrden;
   final String nombreCliente;
-  final List<Map<String, dynamic>> productos;
+  final List<OrderDetailResponse> productos;
 
   const OrdenPopup({
     super.key,
@@ -19,9 +19,8 @@ class OrdenPopup extends StatelessWidget {
     const morado = Color(0xFF9747FF);
 
     double subtotal = productos.fold(
-      0,
-      (sum, producto) =>
-          sum + (producto['precio'] as double),
+      0.0,
+      (sum, detail) => sum + (detail.priceAtSale * detail.quantity),
     );
 
     double iva = subtotal * 0.16;
@@ -33,10 +32,7 @@ class OrdenPopup extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 30),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(
-          color: morado,
-          width: 2,
-        ),
+        side: const BorderSide(color: morado, width: 2),
       ),
       child: Padding(
         padding: const EdgeInsets.all(15),
@@ -44,14 +40,10 @@ class OrdenPopup extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Número de orden
             Text(
-              numeroOrden,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              '#$numeroOrden',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -59,10 +51,7 @@ class OrdenPopup extends StatelessWidget {
             // Nombre del cliente
             Text(
               nombreCliente,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.black,
-              ),
+              style: const TextStyle(fontSize: 18, color: Colors.black),
             ),
 
             const SizedBox(height: 16),
@@ -73,16 +62,14 @@ class OrdenPopup extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 14),
                 child: Row(
                   children: [
-
                     // Imagen del producto
                     Container(
                       width: 60,
                       height: 60,
                       color: const Color(0xFFCAD4DA),
-                      child: const Icon(
-                        Icons.fastfood,
-                        color: Colors.white,
-                        size: 30,
+                      child: Image.network(
+                        producto.imageUrl,
+                        fit: BoxFit.cover,
                       ),
                     ),
 
@@ -91,7 +78,7 @@ class OrdenPopup extends StatelessWidget {
                     // Nombre del producto
                     Expanded(
                       child: Text(
-                        producto['nombre'],
+                        producto.productName,
                         style: const TextStyle(
                           color: naranja,
                           fontSize: 15,
@@ -100,12 +87,18 @@ class OrdenPopup extends StatelessWidget {
                       ),
                     ),
 
+                    // Cantidad
+                    Text(
+                      'x${producto.quantity}',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+
+                    const SizedBox(width: 10),
+
                     // Precio
                     Text(
-                      '\$${(producto['precio'] as double).toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                      ),
+                      '\$${(producto.priceAtSale * producto.quantity).toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 14),
                     ),
                   ],
                 ),
@@ -130,16 +123,11 @@ class OrdenPopup extends StatelessWidget {
               children: [
                 const Text(
                   'Total:',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   '\$${total.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    fontSize: 20,
-                  ),
+                  style: const TextStyle(fontSize: 20),
                 ),
               ],
             ),
@@ -155,10 +143,7 @@ class OrdenPopup extends StatelessWidget {
       children: [
         Text(
           titulo,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
         ),
         Text(
           '\$${cantidad.toStringAsFixed(2)}',
