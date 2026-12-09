@@ -1,4 +1,5 @@
 import 'package:doggos_tpv/models/order_response.dart';
+import 'package:doggos_tpv/screens/orderDetailPopUp.dart';
 import 'package:doggos_tpv/widgets/order_list.dart';
 import 'package:flutter/material.dart';
 
@@ -99,6 +100,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
     });
   }
 
+  void showOrderDetails(Order order) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => OrdenPopup(
+        numeroOrden: order.orderNumber,
+        nombreCliente: order.customerName,
+        productos: const [],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -119,6 +131,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               status: status,
               orders: filteredOrders,
               onMoveOrder: moveOrder,
+              onTapOrder: showOrderDetails,
             );
           },
         ),
