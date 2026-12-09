@@ -1,4 +1,4 @@
-import 'package:doggos_tpv/models/order.dart';
+import 'package:doggos_tpv/models/order_response.dart';
 import 'package:flutter/material.dart';
 
 class OrderItem extends StatelessWidget {

@@ -1,4 +1,4 @@
-import 'package:doggos_tpv/models/order.dart';
+import 'package:doggos_tpv/models/order_response.dart';
 import 'package:doggos_tpv/widgets/order_item.dart';
 import 'package:flutter/material.dart';
 
